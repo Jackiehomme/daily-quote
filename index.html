@@ -91,6 +91,11 @@ a{color:var(--acc)}
       <input type="date" id="date">
     </div>
   </div>
+  <div class="field">
+    <span class="lbl">📍 Clock &amp; weather place</span>
+    <input type="text" id="place" placeholder="Automatic (where the display is)">
+    <p class="hint">e.g. “Paris” or “Lyon, France”. Leave empty to find it automatically. On the display: press ▶ for the clock and weather.</p>
+  </div>
 
   <span class="lbl">Colours</span>
   <div class="presets" id="presets"></div>
@@ -237,12 +242,15 @@ function readForm() {
   q.bg2 = $("useBg2").checked ? $("bg2").value : $("bg").value;
   if ($("useColor").checked) q.color = $("color").value;
   q.accent = $("accent").value;
+  const place = $("place").value.trim();
+  if (place) q.place = place;
   return q;
 }
 
 function fillForm(q) {
   $("quote").value = q.quote || "";
   $("author").value = q.author || "";
+  $("place").value = q.place || "";
   $("date").value = /^\d{4}-\d{2}-\d{2}$/.test(q.date || "") ? q.date : today();
   const bg = toHex(q.bg, "#000000"), bg2 = toHex(q.bg2, bg);
   $("bg").value = bg; $("bg2").value = bg2; $("useBg2").checked = bg2 !== bg;
