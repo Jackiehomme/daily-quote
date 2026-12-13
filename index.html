@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14121f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Quote">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Daily Quote</title>
+<style>
+:root{--bg:#14121f;--card:#221f33;--fg:#f3f0ff;--mut:#a59fc4;--acc:#ff8fc7;--line:#3a3552;--ok:#5fd39a;--err:#ff7a7a}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0 auto;max-width:560px;padding:calc(14px + env(safe-area-inset-top)) 16px 48px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg)}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+h1{font-size:24px;margin:0}
+.icon-btn{background:#2b2742;border:0;color:var(--fg);font-size:20px;width:44px;height:44px;border-radius:12px;cursor:pointer}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+.lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 8px;display:block}
+textarea,input[type=text],input[type=password],input[type=date]{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#15131f;color:var(--fg);font-size:17px;font-family:inherit}
+textarea{min-height:96px;resize:vertical;line-height:1.35}
+.field{margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.emojis{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.emojis button{font-size:22px;background:#2b2742;border:0;border-radius:10px;width:42px;height:42px;cursor:pointer}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+.warn{color:#ffd48a}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.color{display:flex;align-items:center;gap:10px;background:#15131f;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.color input[type=color]{width:38px;height:32px;border:0;background:none;padding:0}
+.color label{font-size:14px;flex:1}
+.check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.presets button{flex:0 0 auto;border:0;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;color:#000}
+.btn{width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;background:var(--acc);color:#2a0f22;cursor:pointer}
+.btn.sec{background:#35304d;color:var(--fg);font-size:16px;padding:13px;font-weight:600}
+.btn:disabled{opacity:.6}
+.btn:active{transform:scale(.985)}
+#msg{min-height:22px;margin:10px 0 0;font-size:15px}
+#msg.ok{color:var(--ok)}#msg.err{color:var(--err)}
+/* preview of the 160x128 display */
+.preview-wrap{display:flex;justify-content:center}
+.bezel{background:#0b0b0f;border-radius:14px;padding:10px;box-shadow:0 8px 30px #0008}
+.screen{width:320px;height:256px;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+.bar{position:absolute;left:0;right:0;top:0;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 6px;font:13px monospace;border-bottom:2px solid}
+.dot{width:10px;height:10px;border-radius:50%;background:#2ecc71}
+.qtext{position:absolute;left:8px;right:8px;top:32px;bottom:36px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;word-break:break-word}
+.qauthor{position:absolute;right:8px;bottom:4px;font-size:22px}
+@media (max-width:380px){.screen{width:240px;height:192px}.bar{height:18px;font-size:10px}.qtext{top:24px;bottom:28px}.qauthor{font-size:16px}}
+dialog{background:var(--card);color:var(--fg);border:0;border-radius:18px;padding:18px;width:min(520px,92vw)}
+dialog::backdrop{background:#000a}
+dialog .field{margin-bottom:12px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>💌 Daily Quote</h1>
+  <button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button>
+</header>
+
+<div class="card preview-wrap">
+  <div class="bezel">
+    <div class="screen" id="screen">
+      <div class="bar" id="bar"><span id="pDate"></span><span class="dot"></span></div>
+      <div class="qtext" id="pText"></div>
+      <div class="qauthor" id="pAuthor"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="field">
+    <span class="lbl">Quote</span>
+    <textarea id="quote" placeholder="Write something sweet…"></textarea>
+    <div class="emojis" id="emojis"></div>
+    <p class="hint" id="emojiWarn"></p>
+  </div>
+  <div class="field row">
+    <div>
+      <span class="lbl">Author</span>
+      <input type="text" id="author" placeholder="Your name">
+    </div>
+    <div>
+      <span class="lbl">Date</span>
+      <input type="date" id="date">
+    </div>
+  </div>
+
+  <span class="lbl">Colours</span>
+  <div class="presets" id="presets"></div>
+  <div class="colors">
+    <div class="color"><input type="color" id="bg"><label for="bg">Background</label></div>
+    <div class="color"><input type="color" id="bg2"><label for="bg2">Gradient</label><span class="check"><input type="checkbox" id="useBg2"></span></div>
+    <div class="color"><input type="color" id="color"><label for="color">Text</label><span class="check"><input type="checkbox" id="useColor"></span></div>
+    <div class="color"><input type="color" id="accent"><label for="accent">Author</label></div>
+  </div>
+  <p class="hint">Tick “Gradient” for a two-colour background, “Text” to choose the text colour (otherwise automatic).</p>
+</div>
+
+<button class="btn" id="send">Send to the display 💌</button>
+<p id="msg"></p>
+<div class="card" style="margin-top:14px">
+  <button class="btn sec" id="load">↺ Load what is on the display now</button>
+  <p class="hint">The display checks for a new quote every 2 minutes. Her “Refresh now” button shows it instantly.</p>
+  <p class="hint" id="deviceLink"></p>
+</div>
+
+<dialog id="settings">
+  <h2 style="margin-top:0">Settings</h2>
+  <div class="field"><span class="lbl">GitHub user</span><input type="text" id="sOwner" autocapitalize="off"></div>
+  <div class="field"><span class="lbl">Repository</span><input type="text" id="sRepo" autocapitalize="off"></div>
+  <div class="field row">
+    <div><span class="lbl">Branch</span><input type="text" id="sBranch" autocapitalize="off"></div>
+    <div><span class="lbl">File</span><input type="text" id="sPath" autocapitalize="off"></div>
+  </div>
+  <div class="field">
+    <span class="lbl">GitHub token</span>
+    <input type="password" id="sToken" autocapitalize="off" placeholder="github_pat_…">
+    <p class="hint">Create it at GitHub → Settings → Developer settings → <b>Fine-grained tokens</b>: only the <b>daily-quote</b> repository, permission <b>Contents: Read and write</b>. It is stored only on this phone.</p>
+  </div>
+  <div class="field">
+    <span class="lbl">Display address (optional, same Wi-Fi)</span>
+    <input type="text" id="sDevice" autocapitalize="off" placeholder="192.168.1.42">
+    <p class="hint">Press UP on the display to see it.</p>
+  </div>
+  <div class="row">
+    <button class="btn sec" id="sCancel">Cancel</button>
+    <button class="btn" id="sSave">Save</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// ---------- settings ----------
+const DEFAULTS = {owner: "Jackiehomme", repo: "daily-quote", branch: "main", path: "quote.json", token: "", device: ""};
+let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("dq-settings") || "{}"));
+let currentSha = null;
+
+function saveCfg() { localStorage.setItem("dq-settings", JSON.stringify(cfg)); renderDeviceLink(); }
+
+function openSettings() {
+  $("sOwner").value = cfg.owner; $("sRepo").value = cfg.repo; $("sBranch").value = cfg.branch;
+  $("sPath").value = cfg.path; $("sToken").value = cfg.token; $("sDevice").value = cfg.device;
+  $("settings").showModal();
+}
+$("openSettings").onclick = openSettings;
+$("sCancel").onclick = () => $("settings").close();
+$("sSave").onclick = () => {
+  cfg = {owner: $("sOwner").value.trim(), repo: $("sRepo").value.trim(), branch: $("sBranch").value.trim() || "main",
+         path: $("sPath").value.trim() || "quote.json", token: $("sToken").value.trim(), device: $("sDevice").value.trim()};
+  saveCfg(); $("settings").close(); load();
+};
+
+function renderDeviceLink() {
+  const d = cfg.device.replace(/^https?:\/\//, "");
+  $("deviceLink").innerHTML = d
+    ? `On the same Wi-Fi as the display: <a href="http://${encodeURIComponent(d).replace(/%3A/g, ":")}/" target="_blank" rel="noopener">open the display controls</a>`
+    : "";
+}
+
+// ---------- emoji the display can draw ----------
+const PICKER = ["❤️", "🩷", "😊", "🥺", "😭", "😂", "👉", "👈", "⭐", "✨", "☀️", "🌙", "🔥", "✅", "👍"];
+const SUPPORTED = new Set([
+  0x2764, 0x2665, 0x1F9E1, 0x1F90D, 0x1F90E, 0x1F5A4, 0x1FA77, 0x1FA75, 0x1FA76, 0x1F60D, 0x1F970, 0x1F618, 0x1F63B,
+  0x1F62D, 0x1F622, 0x1F625, 0x1F630, 0x1F63F, 0x1F97A, 0x1F979, 0x1F614, 0x1F61E, 0x1F61F, 0x1F641, 0x2639, 0x1F615, 0x1F613,
+  0x1F602, 0x1F923, 0x1F606, 0x1F605, 0x1F639, 0x1F449, 0x27A1, 0x1F448, 0x2B05,
+  0x2B50, 0x1F31F, 0x2728, 0x2605, 0x1F4AB, 0x2600, 0x1F31E, 0x1F305, 0x1F304, 0x1F324, 0x1F303, 0x1F634, 0x1F4A4,
+  0x1F525, 0x1F680, 0x1F4AA, 0x2705, 0x2714, 0x2611, 0x1F44D, 0x1F44C, 0x263A
+]);
+function displaySupports(cp) {
+  return SUPPORTED.has(cp) || (cp >= 0x1F493 && cp <= 0x1F49F) || (cp >= 0x1F311 && cp <= 0x1F31C) ||
+    (cp >= 0x1F600 && cp <= 0x1F64F) || (cp >= 0x1F910 && cp <= 0x1F92F) || (cp >= 0x1F970 && cp <= 0x1F97A);
+}
+PICKER.forEach(e => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = e;
+  b.onclick = () => {
+    const t = $("quote"), s = t.selectionStart ?? t.value.length, en = t.selectionEnd ?? t.value.length;
+    t.value = t.value.slice(0, s) + e + t.value.slice(en);
+    t.focus(); t.selectionStart = t.selectionEnd = s + e.length;
+    update();
+  };
+  $("emojis").appendChild(b);
+});
+
+// ---------- colour presets ----------
+const PRESETS = [
+  {name: "💗 Pink love", bg: "#ff69b4", bg2: "#ff9ad5", accent: "#ffffff"},
+  {name: "🌙 Night", bg: "#0d1b3e", bg2: "#6a1b9a", accent: "#ffbe3c"},
+  {name: "☀️ Sunshine", bg: "#ffeb3b", bg2: null, accent: "#1e88e5"},
+  {name: "🍃 Mint", bg: "#d4f5e9", bg2: "#9be3c8", accent: "#00695c"},
+  {name: "🍑 Peach", bg: "#ffcfa8", bg2: "#ff8a80", accent: "#6a1b9a"},
+  {name: "🖤 Classic", bg: "#000000", bg2: null, accent: "#ffbe3c"},
+];
+PRESETS.forEach(p => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = p.name;
+  b.style.background = p.bg2 ? `linear-gradient(90deg,${p.bg},${p.bg2})` : p.bg;
+  if (luminance(p.bg) < 110) b.style.color = "#fff";
+  b.onclick = () => {
+    $("bg").value = p.bg; $("useBg2").checked = !!p.bg2; if (p.bg2) $("bg2").value = p.bg2;
+    $("accent").value = p.accent; $("useColor").checked = false; update();
+  };
+  $("presets").appendChild(b);
+});
+
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+}
+
+// ---------- form <-> quote.json ----------
+const COLOR_NAMES = {black:"#000000",white:"#ffffff",red:"#e53935",green:"#43a047",blue:"#1e88e5",navy:"#0d1b3e",purple:"#6a1b9a",
+  pink:"#f48fb1",orange:"#fb8c00",yellow:"#fdd835",gold:"#ffbe3c",teal:"#00897b",grey:"#808080",gray:"#808080",brown:"#5d4037",cream:"#fff3d6"};
+function toHex(v, fallback) {
+  if (!v) return fallback;
+  v = String(v).trim().toLowerCase();
+  if (COLOR_NAMES[v]) return COLOR_NAMES[v];
+  if (!v.startsWith("#")) v = "#" + v;
+  return /^#[0-9a-f]{6}$/.test(v) ? v : fallback;
+}
+function today() {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
+function readForm() {
+  const q = {date: $("date").value || today(), quote: $("quote").value.trim(), author: $("author").value.trim(), bg: $("bg").value};
+  q.bg2 = $("useBg2").checked ? $("bg2").value : $("bg").value;
+  if ($("useColor").checked) q.color = $("color").value;
+  q.accent = $("accent").value;
+  return q;
+}
+
+function fillForm(q) {
+  $("quote").value = q.quote || "";
+  $("author").value = q.author || "";
+  $("date").value = /^\d{4}-\d{2}-\d{2}$/.test(q.date || "") ? q.date : today();
+  const bg = toHex(q.bg, "#000000"), bg2 = toHex(q.bg2, bg);
+  $("bg").value = bg; $("bg2").value = bg2; $("useBg2").checked = bg2 !== bg;
+  $("useColor").checked = !!q.color; $("color").value = toHex(q.color, "#ffffff");
+  $("accent").value = toHex(q.accent, luminance(bg) < 140 ? "#ffbe3c" : "#b34700");
+  update();
+}
+
+// ---------- live preview ----------
+function update() {
+  const q = readForm();
+  const dark = (luminance(q.bg) + luminance(q.bg2)) / 2 < 140;
+  const fg = q.color || (dark ? "#ffffff" : "#000000");
+  const scr = $("screen");
+  scr.style.background = q.bg2 !== q.bg ? `linear-gradient(180deg,${q.bg},${q.bg2})` : q.bg;
+  const bar = $("bar");
+  bar.style.background = dark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.2)";
+  bar.style.color = dark ? "#aaaab4" : "#3c3c46";
+  bar.style.borderColor = q.accent;
+  $("pDate").textContent = q.date;
+  const t = $("pText");
+  t.textContent = q.quote || "Your quote appears here";
+  t.style.color = fg;
+  const big = (q.quote || "").length <= 95;
+  t.style.fontSize = (scr.offsetWidth / 160) * (big ? 13 : 8.5) + "px";
+  $("pAuthor").textContent = q.author ? "- " + q.author : "";
+  $("pAuthor").style.color = q.accent;
+
+  // emoji the display cannot draw
+  const bad = [...new Set([...(q.quote + q.author)].filter(ch => /\p{Extended_Pictographic}/u.test(ch) && !displaySupports(ch.codePointAt(0))))];
+  $("emojiWarn").textContent = bad.length ? `⚠️ Not shown on the display: ${bad.join(" ")}` : "Only the emoji above (and smileys) appear on the display.";
+  $("emojiWarn").className = "hint" + (bad.length ? " warn" : "");
+}
+["quote", "author", "date", "bg", "bg2", "useBg2", "color", "useColor", "accent"].forEach(id => {
+  $(id).addEventListener("input", update);
+  $(id).addEventListener("change", update);
+});
+window.addEventListener("resize", update);
+
+// ---------- GitHub ----------
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function b64decode(b64) {
+  const bin = atob(b64.replace(/\s/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function apiUrl() {
+  return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split("/").map(encodeURIComponent).join("/")}`;
+}
+function headers() {
+  const h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"};
+  if (cfg.token) h.Authorization = "Bearer " + cfg.token;
+  return h;
+}
+function say(text, kind = "") { $("msg").textContent = text; $("msg").className = kind; }
+
+async function load() {
+  say("Loading…");
+  try {
+    const r = await fetch(apiUrl() + "?ref=" + encodeURIComponent(cfg.branch) + "&t=" + Date.now(), {headers: headers(), cache: "no-store"});
+    if (r.status === 404) { currentSha = null; fillForm({}); say("No quote.json yet: write the first one!"); return; }
+    if (!r.ok) throw new Error(await explain(r));
+    const j = await r.json();
+    currentSha = j.sha;
+    fillForm(JSON.parse(b64decode(j.content)));
+    say("");
+  } catch (e) { say("Could not load: " + e.message, "err"); }
+}
+
+async function explain(r) {
+  if (r.status === 401) return "the token is wrong or expired (⚙️ Settings)";
+  if (r.status === 403) return "the token is not allowed to write to this repository, or too many requests";
+  if (r.status === 404) return "repository or file not found (⚙️ Settings)";
+  if (r.status === 409 || r.status === 422) return "the file changed meanwhile";
+  return "GitHub error " + r.status;
+}
+
+async function send(retry = true) {
+  const q = readForm();
+  if (!q.quote) { say("Write a quote first 🙂", "err"); return; }
+  if (!cfg.token) { say("Add your GitHub token in ⚙️ Settings first.", "err"); openSettings(); return; }
+  $("send").disabled = true; say("Sending…");
+  try {
+    const body = {message: `Quote of the day ${q.date}`, content: b64encode(JSON.stringify(q, null, 2) + "\n"), branch: cfg.branch};
+    if (currentSha) body.sha = currentSha;
+    const r = await fetch(apiUrl(), {method: "PUT", headers: Object.assign({"Content-Type": "application/json"}, headers()), body: JSON.stringify(body)});
+    if ((r.status === 409 || r.status === 422) && retry) {  // stale sha: get the latest and try once more
+      const g = await fetch(apiUrl() + "?ref=" + encodeURIComponent(cfg.branch) + "&t=" + Date.now(), {headers: headers(), cache: "no-store"});
+      if (g.ok) { currentSha = (await g.json()).sha; $("send").disabled = false; return send(false); }
+    }
+    if (!r.ok) throw new Error(await explain(r));
+    currentSha = (await r.json()).content.sha;
+    say("Sent 💌 It will appear on the display within 2 minutes.", "ok");
+  } catch (e) { say("Not sent: " + e.message, "err"); }
+  $("send").disabled = false;
+}
+
+$("send").onclick = () => send();
+$("load").onclick = load;
+
+// ---------- start ----------
+fillForm({date: today(), bg: "#ff69b4", bg2: "#ff9ad5", accent: "#ffffff"});
+renderDeviceLink();
+load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
